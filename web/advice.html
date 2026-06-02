@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>意见反馈</title>
+    <link rel="stylesheet" href="resources/layui/css/layui.css">
+    <script src="resources/layui/layui.js" charset="utf-8"></script>
+    <link href="resources/personalInfo/css/fontawesome-all.min.css" rel="stylesheet" type="text/css" media="all">
+    <link href="resources/personalInfo/css/style.css" rel='stylesheet' type='text/css'/>
+    <script src="resources/jquery.min.js" charset="UTF-8"></script>
+</head>
+<body>
+
+<div class="center-container">
+
+    <div class="w3ls_banner_info" style="height: 100%;">
+        <h1 style="font-size: 30px;">意见反馈</h1>
+        <div class="profile">
+
+            <div class="wrap">
+                <div class="profile-main" style="margin-bottom: 50px;width: 700px;">
+                    <div class="profile-pic wthree">
+                        <form class="layui-form" id="feedback-form" method="post">
+                            <table align="center" border="1" width="700px;"
+                                   style="font-size:15px;line-height: 60px;text-align: center;">
+                                <tr>
+                                    <td>
+                                        <div class="layui-form-item" style="margin-top: 10px;margin-left:0px;">
+                                            <label class="layui-form-label">姓&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;名：</label>
+                                            <div class="layui-input-block">
+                                                <input type="text" id="name" lay-verify="required"
+                                                       autocomplete="off"
+                                                       class="layui-input" style="width: 110px;" readonly="readonly">
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="layui-form-item" style="margin-top: 10px;margin-left: 0px;">
+                                            <label class="layui-form-label">所属部门：</label>
+                                            <div class="layui-input-block">
+                                                <input type="text" id="depart" lay-verify="required"
+                                                       autocomplete="off"
+                                                       class="layui-input" style="width: 110px;" readonly="readonly">
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="layui-form-item" style="margin-top: 10px;margin-left: 0px;">
+                                            <label class="layui-form-label">填表日期：</label>
+                                            <div class="layui-input-block">
+                                                <input type="text" id="filldate" name="filldate" lay-verify="required"
+                                                       autocomplete="off"
+                                                       class="layui-input" style="width: 110px;" readonly="readonly">
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3">
+                                        <div class="layui-form-item layui-form-text" style="margin-top: 20px;">
+                                            <label class="layui-form-label" style="margin-top: -10px;">意见：</label>
+                                            <div class="layui-input-block">
+                                                <textarea class="layui-textarea" name="feedback" id="feedback"
+                                                          lay-verify="required"></textarea>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3" style="text-align: left;">
+                                        <div class="layui-form-item" style="margin-top: 0px;margin-bottom: -5px;">
+                                            <div class="layui-input-block">
+                                                <button class="layui-btn layui-icon layui-btn-radius" lay-submit
+                                                        id="submit-feedback"
+                                                        lay-filter="feedback-form-submit" style="width: 100px;">立即提交
+                                                </button>
+                                                <button type="button" id="reset-feedback"
+                                                        class="layui-btn layui-btn-radius layui-btn-danger"
+                                                        style="width: 100px;">重置
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+<script>
+    window.onload = function () {
+        getEmployeeInfo();
+        nowTime();
+    }
+
+    $('#reset-feedback').click(function () {
+        $('#feedback').val('');
+    })
+
+    layui.use(['form', 'laydate'], function () {
+        var $ = layui.jquery
+            , form = layui.form
+            , laydate = layui.laydate
+
+        // 获取当前员工信息
+        function getEmployeeInfo() {
+            $.ajax({
+                url: 'search-to-id',
+                method: 'get',
+                dataType: 'json',
+                success: function (data) {
+                    if (data.status === 1 && data.data) {
+                        $('#name').val(data.data.name);
+                        $('#depart').val(data.data.depart);
+                        $('#filldate').val(data.data.filldate);
+                    } else {
+                        layer.msg('获取员工信息失败');
+                    }
+                },
+                error: function () {
+                    layer.msg('网络错误');
+                }
+            })
+        }
+
+        // 提交意见反馈
+        var submitFeedback = form.on('submit(feedback-form-submit)', function (data) {
+            $.ajax({
+                url: "submitFeedback",
+                type: "post",
+                data: JSON.stringify(data.field),
+                contentType: 'application/json',
+                dataType: 'json',
+                success: function (response) {
+                    if (response.status == 1) {
+                        form.render();
+                        layer.msg('提交成功');
+                    } else {
+                        layer.msg('提交失败');
+                    }
+                },
+                error: function () {
+                    console.log("ajax error");
+                }
+            });
+            return false; // 阻止表单跳转
+        })
+
+        // 获取当前日期时间
+        function nowTime() {
+            var date = new Date();
+            var year = date.getFullYear();
+            var month = date.getMonth() + 1;
+            var day = date.getDate();
+            month = checkTime(month);
+            day = checkTime(day);
+            var txt = year + "-" + month + "-" + day;
+            $('#filldate').val(txt);
+        }
+
+        function checkTime(i) {
+            if (i < 10) {
+                i = "0" + i;
+            }
+            return i;
+        }
+
+    });
+
+</script>
+</body>
+</html>
